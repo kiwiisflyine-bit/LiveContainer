@@ -659,6 +659,15 @@
     [self save];
 }
 
+- (bool)addTopPadding {
+    return [_info[@"addTopPadding"] boolValue];
+}
+
+- (void)setAddTopPadding:(bool)addTopPadding {
+    _info[@"addTopPadding"] = @(addTopPadding);
+    [self save];
+}
+
 - (LCOrientationLock)orientationLock {
     return (LCOrientationLock) [((NSNumber*) _info[@"LCOrientationLock"]) intValue];
 }
