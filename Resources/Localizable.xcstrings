@@ -6272,6 +6272,17 @@
         }
       }
     },
+    "lc.appSettings.addTopPadding" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add space below the status bar"
+          }
+        }
+      }
+    },
     "lc.appSettings.bundleId" : {
       "extractionState" : "manual",
       "localizations" : {
