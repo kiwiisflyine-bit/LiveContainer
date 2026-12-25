@@ -313,6 +313,9 @@ struct LCAppSettingsView: View {
                         Text("lc.appSettings.fixBackgroundTaskIdentifiers".loc)
                     }
                 }
+                Toggle(isOn: $model.uiAddTopPadding) {
+                    Text("lc.appSettings.addTopPadding".loc)
+                }
                 Toggle(isOn: $model.uiUseLCBundleId) {
                     Text("lc.appSettings.useLCBundleId".loc)
                 }
