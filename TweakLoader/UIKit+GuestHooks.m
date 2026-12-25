@@ -19,6 +19,9 @@ static void UIKitGuestHooksInit() {
     swizzle(UIApplication.class, @selector(setDelegate:), @selector(hook_setDelegate:));
     swizzle(UIScene.class, @selector(scene:didReceiveActions:fromTransitionContext:), @selector(hook_scene:didReceiveActions:fromTransitionContext:));
     swizzle(UIScene.class, @selector(openURL:options:completionHandler:), @selector(hook_openURL:options:completionHandler:));
+    if([NSUserDefaults.guestAppInfo[@"addTopPadding"] boolValue]) {
+        swizzle(UIViewController.class, @selector(viewDidLayoutSubviews), @selector(hook_viewDidLayoutSubviews));
+    }
     NSInteger LCOrientationLockDirection = [NSUserDefaults.guestAppInfo[@"LCOrientationLock"] integerValue];
     if(LCOrientationLockDirection != 0 && [UIDevice.currentDevice userInterfaceIdiom] == UIUserInterfaceIdiomPhone) {
         switch (LCOrientationLockDirection) {
@@ -745,6 +748,29 @@ static LCControlAppURLHandling LCHandleControlAppURL(NSURL *url, NSString** modi
     return YES;
 }
 
+@end
+
+@implementation UIViewController (TopPaddingHook)
+- (void)hook_viewDidLayoutSubviews {
+    [self hook_viewDidLayoutSubviews];
+
+    UIWindow *window = self.view.window;
+    if(window.rootViewController != self) {
+        return;
+    }
+
+    CGFloat topInset = window.safeAreaInsets.top;
+    if(topInset <= 0) {
+        return;
+    }
+
+    CGRect frame = window.bounds;
+    frame.origin.y = topInset;
+    frame.size.height = MAX(0, frame.size.height - topInset);
+    if(!CGRectEqualToRect(self.view.frame, frame)) {
+        self.view.frame = frame;
+    }
+}
 @end
 
 @implementation UIWindow(hook)
