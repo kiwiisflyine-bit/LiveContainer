@@ -750,12 +750,90 @@ static LCControlAppURLHandling LCHandleControlAppURL(NSURL *url, NSString** modi
 
 @end
 
+static BOOL LCShouldApplyTopPaddingToViewController(UIViewController *vc, UIWindow *window) {
+    UIView *view = vc.viewIfLoaded;
+    if(!view || !window) {
+        return NO;
+    }
+    if(window.rootViewController != vc) {
+        return NO;
+    }
+    if(view.superview != window) {
+        return NO;
+    }
+    if(!view.translatesAutoresizingMaskIntoConstraints) {
+        return NO;
+    }
+    if(window.windowLevel != UIWindowLevelNormal) {
+        return NO;
+    }
+
+    static NSArray<Class> *excludedWindowClasses = nil;
+    static NSArray<Class> *excludedVCClasses = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        NSMutableArray<Class> *winClasses = [NSMutableArray array];
+        for(NSString *name in @[@"UITextEffectsWindow", @"UIRemoteKeyboardWindow", @"UIAutoRotatingWindow", @"UIStatusBarWindow"]) {
+            Class cls = NSClassFromString(name);
+            if(cls) [winClasses addObject:cls];
+        }
+        excludedWindowClasses = [winClasses copy];
+
+        NSMutableArray<Class> *vcClasses = [NSMutableArray array];
+        for(NSString *name in @[@"UIInputWindowController", @"UICompatibilityInputViewController", @"UISystemInputAssistantViewController", @"UIEditingOverlayViewController"]) {
+            Class cls = NSClassFromString(name);
+            if(cls) [vcClasses addObject:cls];
+        }
+        excludedVCClasses = [vcClasses copy];
+    });
+
+    for(Class cls in excludedWindowClasses) {
+        if([window isKindOfClass:cls]) {
+            return NO;
+        }
+    }
+    for(Class cls in excludedVCClasses) {
+        if([vc isKindOfClass:cls]) {
+            return NO;
+        }
+    }
+
+    NSString *windowClassName = NSStringFromClass(window.class);
+    if([windowClassName hasPrefix:@"_UI"] ||
+       [windowClassName hasPrefix:@"UITextEffects"] ||
+       [windowClassName hasPrefix:@"UIRemoteKeyboard"] ||
+       [windowClassName hasPrefix:@"UIStatusBar"] ||
+       [windowClassName hasPrefix:@"UIKeyboard"] ||
+       [windowClassName hasPrefix:@"UIEditingOverlay"]) {
+        return NO;
+    }
+
+    NSString *vcClassName = NSStringFromClass(vc.class);
+    if([vcClassName hasPrefix:@"UIInputWindow"] ||
+       [vcClassName hasPrefix:@"UIKeyboard"] ||
+       [vcClassName hasPrefix:@"UIRemoteInput"] ||
+       [vcClassName hasPrefix:@"UIEditingOverlay"] ||
+       [vcClassName hasPrefix:@"_UIInput"] ||
+       [vcClassName hasPrefix:@"_UIRemoteInput"] ||
+       [vcClassName hasPrefix:@"_UIEditingOverlay"]) {
+        return NO;
+    }
+
+    return YES;
+}
+
 @implementation UIViewController (TopPaddingHook)
 - (void)hook_viewDidLayoutSubviews {
     [self hook_viewDidLayoutSubviews];
 
-    UIWindow *window = self.view.window;
-    if(window.rootViewController != self) {
+    static BOOL isAdjustingTopPadding = NO;
+    if(isAdjustingTopPadding) {
+        return;
+    }
+
+    UIView *view = self.viewIfLoaded;
+    UIWindow *window = view.window;
+    if(!LCShouldApplyTopPaddingToViewController(self, window)) {
         return;
     }
 
@@ -767,8 +845,15 @@ static LCControlAppURLHandling LCHandleControlAppURL(NSURL *url, NSString** modi
     CGRect frame = window.bounds;
     frame.origin.y = topInset;
     frame.size.height = MAX(0, frame.size.height - topInset);
-    if(!CGRectEqualToRect(self.view.frame, frame)) {
-        self.view.frame = frame;
+
+    CGRect currentFrame = view.frame;
+    if(fabs(currentFrame.origin.x - frame.origin.x) > 0.01 ||
+       fabs(currentFrame.origin.y - frame.origin.y) > 0.01 ||
+       fabs(currentFrame.size.width - frame.size.width) > 0.01 ||
+       fabs(currentFrame.size.height - frame.size.height) > 0.01) {
+        isAdjustingTopPadding = YES;
+        view.frame = frame;
+        isAdjustingTopPadding = NO;
     }
 }
 @end
