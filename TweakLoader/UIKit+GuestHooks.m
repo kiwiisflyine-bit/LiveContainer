@@ -758,10 +758,7 @@ static BOOL LCShouldApplyTopPaddingToViewController(UIViewController *vc, UIWind
     if(window.rootViewController != vc) {
         return NO;
     }
-    if(view.superview != window) {
-        return NO;
-    }
-    if(!view.translatesAutoresizingMaskIntoConstraints) {
+    if(!view.superview) {
         return NO;
     }
     if(window.windowLevel != UIWindowLevelNormal) {
